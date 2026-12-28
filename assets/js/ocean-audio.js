@@ -55,12 +55,12 @@
         scrollVolume: 0.3,
 
         crossfadeMs: 3000,
-        addonDelayMs: 10000,
-        scrollCooldownMs: 3000,
+        addonDelayMs: 3000,
+        scrollCooldownMs: 1500,
         scrollMinDistance: 90,
 
         // ID section tempat ambience berubah ke Deeper
-        timelineId: "wish-section",
+        timelineId: "purpose",
 
         storageKey: "diesnatalis-ocean-sound",
     };

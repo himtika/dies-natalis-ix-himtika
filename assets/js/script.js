@@ -25,6 +25,17 @@ document.querySelectorAll("img").forEach((img) => {
   img.addEventListener("contextmenu", (event) => event.preventDefault());
 });
 
+// HERO SECTION
+document.addEventListener("DOMContentLoaded", function () {
+    let getStartedBtn = document.querySelector(".button-hero");
+    let aboutSection = document.getElementById("about");
+
+  // Ketika tombol Get Started diklik, scroll ke bagian About
+    getStartedBtn.addEventListener("click", function () {
+        aboutSection.scrollIntoView({ behavior: "smooth" });
+    });
+});
+
 // ### NAVBAR
 // Navbar Fixed
 function updateNavbar() {
@@ -181,18 +192,6 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 // ### NAVBAR
-
-// HERO SECTION
-document.addEventListener("DOMContentLoaded", function () {
-  let getStartedBtn = document.querySelector(".button");
-  let aboutSection = document.getElementById("about");
-
-  // Ketika tombol Get Started diklik, scroll ke bagian About
-  getStartedBtn.addEventListener("click", function () {
-    aboutSection.scrollIntoView({ behavior: "smooth" });
-  });
-});
-// HERO SECTION
 
 // WHY WE DIVE — Mobile Card Interaction
 function initPurposeCards() {
