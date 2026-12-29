@@ -47,6 +47,8 @@
     };
 
     const CONFIG = {
+        preloaderVolume: 0.35,
+        diveFadeMs: 1700,
         earlierVolume: 0.35,
         deeperVolume: 0.35,
         addonVolume: 0.22,
@@ -76,6 +78,11 @@
         audio.loop = loop;
         return audio;
     }
+
+    const preloader = createAudio(AUDIO_FILES.preloader, CONFIG.preloaderVolume, true);
+    preloader.preload = "auto";
+    const diveSplash = createAudio(INTERACTION_SFX.button, CONFIG.buttonVolume);
+    diveSplash.preload = "auto";
 
     const earlier = createAudio(
         AUDIO_FILES.earlier,
@@ -110,6 +117,8 @@
     );
 
     const allAudio = [
+        preloader,
+        diveSplash,
         earlier,
         deeper,
         addon,
@@ -118,6 +127,8 @@
         scrollSfx,
     ];
 
+    // When the entry gate exists, only its two explicit gestures may advance ambience.
+    let entryPhase = document.getElementById("entry-gate") ? "waiting" : "main";
     let enabled = true;
     let unlocked = false;
     let currentZone = null;
@@ -229,7 +240,19 @@
         return;
         }
 
+        if (entryPhase === "waiting") return;
         unlocked = true;
+        if (entryPhase === "surface") {
+            preloader.volume = CONFIG.preloaderVolume;
+            safePlay(preloader);
+            return;
+        }
+        if (entryPhase === "diving") {
+            preloader.pause();
+            earlier.volume = CONFIG.earlierVolume;
+            safePlay(earlier);
+            return;
+        }
         currentZone = null;
         syncZone(true);
     }
@@ -394,7 +417,7 @@
     });
 
     function syncZone(immediate = false) {
-        if (!enabled || !unlocked) return;
+        if (entryPhase !== "main" || !enabled || !unlocked) return;
 
         const nextZone = getZone();
 
@@ -438,7 +461,7 @@
         const target = event.target;
         if (!(target instanceof Element)) return;
 
-        if (target.closest("#ocean-sound-toggle")) return;
+        if (entryPhase !== "main" || target.closest("#ocean-sound-toggle")) return;
 
         // Klik pertama membuka izin audio browser.
         if (!unlocked && enabled) {
@@ -481,6 +504,7 @@
     // ========================================================
 
     function handleScroll() {
+        if (entryPhase !== "main") return;
         const now = performance.now();
         const position = window.scrollY;
 
@@ -531,7 +555,7 @@
     // ========================================================
 
     function unlockAudio() {
-        if (!enabled || unlocked) return;
+        if (entryPhase !== "main" || !enabled || unlocked) return;
 
         unlocked = true;
         syncZone(true);
@@ -555,8 +579,17 @@
         if (document.hidden) {
         stopAllAudio();
         } else if (enabled && unlocked) {
-        currentZone = null;
-        syncZone(true);
+            if (entryPhase === "surface") {
+                preloader.volume = CONFIG.preloaderVolume;
+                safePlay(preloader);
+            } else if (entryPhase === "diving") {
+                preloader.pause();
+                earlier.volume = CONFIG.earlierVolume;
+                safePlay(earlier);
+            } else if (entryPhase === "main") {
+                currentZone = null;
+                syncZone(true);
+            }
         }
     });
 
@@ -568,9 +601,62 @@
         currentZone = null;
     });
 
-    // API kecil untuk integrasi preloader di masa depan.
+    function startPreloader() {
+        if (entryPhase !== "waiting") return;
+        entryPhase = "surface";
+        earlier.preload = "auto";
+        if (!enabled) return;
+        unlocked = true;
+        preloader.volume = CONFIG.preloaderVolume;
+        safePlay(preloader);
+    }
+
+    function startDive() {
+        if (entryPhase !== "surface") return;
+        entryPhase = "diving";
+        if (!enabled) return;
+        unlocked = true;
+        // Call play inside the second gesture so browser autoplay policy is respected.
+        earlier.volume = 0;
+        safePlay(earlier);
+        const from = preloader.volume;
+        if (fadeFrame !== null) cancelAnimationFrame(fadeFrame);
+        const start = performance.now();
+        function fade(now) {
+            if (!enabled || entryPhase !== "diving") return;
+            const progress = Math.min((now - start) / CONFIG.diveFadeMs, 1);
+            const eased = progress * progress * (3 - 2 * progress);
+            preloader.volume = from * (1 - eased);
+            earlier.volume = CONFIG.earlierVolume * eased;
+            if (progress < 1) fadeFrame = requestAnimationFrame(fade);
+            else { preloader.pause(); fadeFrame = null; }
+        }
+        fadeFrame = requestAnimationFrame(fade);
+    }
+
+    function playDiveSplash() {
+        if (entryPhase !== "diving") return;
+        restartSfx(diveSplash);
+    }
+
+    function finishEntry() {
+        preloader.pause();
+        if (fadeFrame !== null) { cancelAnimationFrame(fadeFrame); fadeFrame = null; }
+        entryPhase = "main";
+        lastScrollPosition = window.scrollY;
+        accumulatedScroll = 0;
+        suppressScrollUntil = performance.now() + 350;
+        currentZone = null;
+        syncZone(true);
+    }
+
+    // Public entry-gate integration; existing controls and zone behavior remain intact.
     window.OceanAudio = {
         start: unlockAudio,
+        startPreloader,
+        startDive,
+        playDiveSplash,
+        finishEntry,
         mute: () => setSound(false),
         unmute: () => setSound(true),
         sync: () => syncZone(),

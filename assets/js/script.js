@@ -1,21 +1,3 @@
-// Tambahkan fungsi Loader
-window.addEventListener("load", function () {
-  const loaderWrapper = document.getElementById("loader-wrapper");
-
-  if (loaderWrapper) {
-    document.body.style.overflow = "hidden";
-
-    setTimeout(() => {
-      loaderWrapper.classList.add("hidden-wrapper"); // Mulai transisi opacity 0.5s
-    }, 1000); // Loader tetap tampil minimal 1.5 detik agar animasi terlihat
-
-    setTimeout(() => {
-      loaderWrapper.style.display = "none"; // Sembunyikan setelah transisi selesai
-      document.body.style.overflow = "auto";
-    }, 2000); // Sesuai dengan durasi transition CSS + jeda tampilan
-  }
-});
-
 // Mencegah Drag & Drop pada Semua Gambar
 document.addEventListener("dragstart", function (event) {
   event.preventDefault();

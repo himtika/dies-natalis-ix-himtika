@@ -1,0 +1,644 @@
+diff --git a/assets/js/entry-gate.js b/assets/js/entry-gate.js
+new file mode 100644
+index 0000000..d005331
+--- /dev/null
++++ b/assets/js/entry-gate.js
+@@ -0,0 +1,119 @@
++/* DIES NATALIS IX — interactive beach entry. Network loading starts immediately. */
++(() => {
++    "use strict";
++    const gate = document.getElementById("entry-gate");
++    const root = document.documentElement;
++    if (!gate) { root.classList.remove("entry-locked"); return; }
++    const title = document.getElementById("entry-title");
++    const button = document.getElementById("entry-action");
++    const label = document.getElementById("entry-button-label");
++    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
++    const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
++    const audio = () => window.OceanAudio;
++    const locked = [...document.body.children].filter(el => el !== gate && el.id !== "ocean-sound-toggle" && !["SCRIPT","NOSCRIPT"].includes(el.tagName));
++    const previousInert = locked.map(el => [el, el.inert]);
++    locked.forEach(el => { el.inert = true; });
++    root.classList.add("entry-locked");
++    function resetScroll() {
++        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
++    }
++    resetScroll();
++    let stage = "intro";
++    function setStage(next) { stage = next; gate.dataset.stage = next; }
++    function setTitle(value) { title.textContent = value; }
++    // Only relevant images and ChunkFive are required; a failed request or slow network cannot trap the visitor.
++    function imageReady(img) {
++        if (!img) return Promise.resolve();
++        return img.decode ? img.decode().catch(() => {}) : new Promise(resolve => {
++            if (img.complete) resolve();
++            else { img.addEventListener("load", resolve, { once:true }); img.addEventListener("error", resolve, { once:true }); }
++        });
++    }
++    const hero = new Image();
++    hero.src = "assets/images/bg/bg-hero.webp";
++    const critical = Promise.race([
++        Promise.allSettled([
++            ...Array.from(gate.querySelectorAll("img"), imageReady),
++            imageReady(hero),
++            document.fonts ? document.fonts.load('1em "ChunkFive"') : Promise.resolve()
++        ]),
++        delay(6500)
++    ]);
++    const initial = Promise.race([imageReady(gate.querySelector(".entry-sky-image")), delay(1500)]);
++    Promise.all([initial, delay(reduced ? 0 : 1650)]).then(() => {
++        if (stage !== "intro") return;
++        setStage("waiting");
++        button.disabled = false;
++        button.focus({ preventScroll: true });
++    });
++    function buildBubbles() {
++        const layer = gate.querySelector(".entry-bubbles");
++        for (let i = 0; i < 25; i++) {
++            const el = document.createElement("span");
++            el.className = "entry-bubble";
++            el.style.setProperty("--x", ((i * 37.7) % 100) + "%");
++            el.style.setProperty("--size", (14 + (i * 19 % 57)) + "px");
++            el.style.setProperty("--duration", (1.05 + (i % 6) * .065) + "s");
++            el.style.setProperty("--delay", (.72 + (i % 7) * .055) + "s");
++            el.style.setProperty("--drift", ((i % 2 ? 1 : -1) * (12 + i % 11 * 3)) + "px");
++            layer.append(el);
++        }
++    }
++    function finish() {
++        setStage("done");
++        root.classList.add("entry-hero-ready");
++        gate.hidden = true;
++        previousInert.forEach(([el, was]) => { el.inert = was; });
++        resetScroll();
++        root.classList.remove("entry-locked");
++        audio()?.finishEntry();
++        document.querySelector("#home .button-hero")?.focus({ preventScroll:true });
++    }
++    button.addEventListener("click", async () => {
++        if (stage === "waiting") {
++            // Direct user gesture: unlock only the surface ambience here.
++            audio()?.startPreloader();
++            setStage("loading");
++            button.disabled = true;
++            title.innerHTML = 'Loading<span class="entry-loading-dots" aria-hidden="true"></span>';
++            title.setAttribute("aria-label","Loading");
++            await Promise.all([critical, delay(reduced ? 0 : 850)]);
++            if (stage !== "loading") return;
++            title.removeAttribute("aria-label");
++            setTitle("The Ocean Awaits");
++            label.textContent = "Enter the Sea";
++            setStage("ready");
++            button.disabled = false;
++            button.focus({ preventScroll:true });
++        } else if (stage === "ready") {
++            // Second user gesture primes underwater playback before the timed reveal.
++            audio()?.startDive();
++            button.disabled = true;
++            setStage("diving");
++            if (reduced) {
++                audio()?.playDiveSplash();
++                finish();
++                return;
++            }
++            buildBubbles();
++            setTimeout(() => audio()?.playDiveSplash(), 850);
++            setTimeout(() => root.classList.add("entry-hero-ready"), 1450);
++            setTimeout(finish, 2450);
++        }
++    });
++    // Keep keyboard navigation inside the gate and available speaker.
++    gate.addEventListener("keydown", event => {
++        if (event.key !== "Tab") return;
++        const speaker = document.getElementById("ocean-sound-toggle");
++        if (!button.disabled && speaker) {
++            event.preventDefault();
++            speaker.focus({ preventScroll:true });
++        }
++    });
++    document.getElementById("ocean-sound-toggle")?.addEventListener("keydown", event => {
++        if (stage !== "done" && event.key === "Tab") {
++            event.preventDefault();
++            if (!button.disabled) button.focus({ preventScroll:true });
++        }
++    });
++})();
+diff --git a/assets/js/ocean-audio.js b/assets/js/ocean-audio.js
+index 5a0db7c..7e656f3 100644
+--- a/assets/js/ocean-audio.js
++++ b/assets/js/ocean-audio.js
+@@ -47,6 +47,8 @@
+     };
+ 
+     const CONFIG = {
++        preloaderVolume: 0.35,
++        diveFadeMs: 1700,
+         earlierVolume: 0.35,
+         deeperVolume: 0.35,
+         addonVolume: 0.22,
+@@ -77,6 +79,11 @@
+         return audio;
+     }
+ 
++    const preloader = createAudio(AUDIO_FILES.preloader, CONFIG.preloaderVolume, true);
++    preloader.preload = "auto";
++    const diveSplash = createAudio(INTERACTION_SFX.button, CONFIG.buttonVolume);
++    diveSplash.preload = "auto";
++
+     const earlier = createAudio(
+         AUDIO_FILES.earlier,
+         0,
+@@ -110,6 +117,8 @@
+     );
+ 
+     const allAudio = [
++        preloader,
++        diveSplash,
+         earlier,
+         deeper,
+         addon,
+@@ -118,6 +127,8 @@
+         scrollSfx,
+     ];
+ 
++    // When the entry gate exists, only its two explicit gestures may advance ambience.
++    let entryPhase = document.getElementById("entry-gate") ? "waiting" : "main";
+     let enabled = true;
+     let unlocked = false;
+     let currentZone = null;
+@@ -229,7 +240,19 @@
+         return;
+         }
+ 
++        if (entryPhase === "waiting") return;
+         unlocked = true;
++        if (entryPhase === "surface") {
++            preloader.volume = CONFIG.preloaderVolume;
++            safePlay(preloader);
++            return;
++        }
++        if (entryPhase === "diving") {
++            preloader.pause();
++            earlier.volume = CONFIG.earlierVolume;
++            safePlay(earlier);
++            return;
++        }
+         currentZone = null;
+         syncZone(true);
+     }
+@@ -394,7 +417,7 @@
+     });
+ 
+     function syncZone(immediate = false) {
+-        if (!enabled || !unlocked) return;
++        if (entryPhase !== "main" || !enabled || !unlocked) return;
+ 
+         const nextZone = getZone();
+ 
+@@ -438,7 +461,7 @@
+         const target = event.target;
+         if (!(target instanceof Element)) return;
+ 
+-        if (target.closest("#ocean-sound-toggle")) return;
++        if (entryPhase !== "main" || target.closest("#ocean-sound-toggle")) return;
+ 
+         // Klik pertama membuka izin audio browser.
+         if (!unlocked && enabled) {
+@@ -481,6 +504,7 @@
+     // ========================================================
+ 
+     function handleScroll() {
++        if (entryPhase !== "main") return;
+         const now = performance.now();
+         const position = window.scrollY;
+ 
+@@ -531,7 +555,7 @@
+     // ========================================================
+ 
+     function unlockAudio() {
+-        if (!enabled || unlocked) return;
++        if (entryPhase !== "main" || !enabled || unlocked) return;
+ 
+         unlocked = true;
+         syncZone(true);
+@@ -555,8 +579,17 @@
+         if (document.hidden) {
+         stopAllAudio();
+         } else if (enabled && unlocked) {
+-        currentZone = null;
+-        syncZone(true);
++            if (entryPhase === "surface") {
++                preloader.volume = CONFIG.preloaderVolume;
++                safePlay(preloader);
++            } else if (entryPhase === "diving") {
++                preloader.pause();
++                earlier.volume = CONFIG.earlierVolume;
++                safePlay(earlier);
++            } else if (entryPhase === "main") {
++                currentZone = null;
++                syncZone(true);
++            }
+         }
+     });
+ 
+@@ -568,9 +601,62 @@
+         currentZone = null;
+     });
+ 
+-    // API kecil untuk integrasi preloader di masa depan.
++    function startPreloader() {
++        if (entryPhase !== "waiting") return;
++        entryPhase = "surface";
++        earlier.preload = "auto";
++        if (!enabled) return;
++        unlocked = true;
++        preloader.volume = CONFIG.preloaderVolume;
++        safePlay(preloader);
++    }
++
++    function startDive() {
++        if (entryPhase !== "surface") return;
++        entryPhase = "diving";
++        if (!enabled) return;
++        unlocked = true;
++        // Call play inside the second gesture so browser autoplay policy is respected.
++        earlier.volume = 0;
++        safePlay(earlier);
++        const from = preloader.volume;
++        if (fadeFrame !== null) cancelAnimationFrame(fadeFrame);
++        const start = performance.now();
++        function fade(now) {
++            if (!enabled || entryPhase !== "diving") return;
++            const progress = Math.min((now - start) / CONFIG.diveFadeMs, 1);
++            const eased = progress * progress * (3 - 2 * progress);
++            preloader.volume = from * (1 - eased);
++            earlier.volume = CONFIG.earlierVolume * eased;
++            if (progress < 1) fadeFrame = requestAnimationFrame(fade);
++            else { preloader.pause(); fadeFrame = null; }
++        }
++        fadeFrame = requestAnimationFrame(fade);
++    }
++
++    function playDiveSplash() {
++        if (entryPhase !== "diving") return;
++        restartSfx(diveSplash);
++    }
++
++    function finishEntry() {
++        preloader.pause();
++        if (fadeFrame !== null) { cancelAnimationFrame(fadeFrame); fadeFrame = null; }
++        entryPhase = "main";
++        lastScrollPosition = window.scrollY;
++        accumulatedScroll = 0;
++        suppressScrollUntil = performance.now() + 350;
++        currentZone = null;
++        syncZone(true);
++    }
++
++    // Public entry-gate integration; existing controls and zone behavior remain intact.
+     window.OceanAudio = {
+         start: unlockAudio,
++        startPreloader,
++        startDive,
++        playDiveSplash,
++        finishEntry,
+         mute: () => setSound(false),
+         unmute: () => setSound(true),
+         sync: () => syncZone(),
+diff --git a/assets/js/script.js b/assets/js/script.js
+index 3ae5c40..c07e104 100644
+--- a/assets/js/script.js
++++ b/assets/js/script.js
+@@ -1,21 +1,3 @@
+-// Tambahkan fungsi Loader
+-window.addEventListener("load", function () {
+-  const loaderWrapper = document.getElementById("loader-wrapper");
+-
+-  if (loaderWrapper) {
+-    document.body.style.overflow = "hidden";
+-
+-    setTimeout(() => {
+-      loaderWrapper.classList.add("hidden-wrapper"); // Mulai transisi opacity 0.5s
+-    }, 1000); // Loader tetap tampil minimal 1.5 detik agar animasi terlihat
+-
+-    setTimeout(() => {
+-      loaderWrapper.style.display = "none"; // Sembunyikan setelah transisi selesai
+-      document.body.style.overflow = "auto";
+-    }, 2000); // Sesuai dengan durasi transition CSS + jeda tampilan
+-  }
+-});
+-
+ // Mencegah Drag & Drop pada Semua Gambar
+ document.addEventListener("dragstart", function (event) {
+   event.preventDefault();
+diff --git a/assets/src/preloader.css b/assets/src/preloader.css
+new file mode 100644
+index 0000000..91088e1
+--- /dev/null
++++ b/assets/src/preloader.css
+@@ -0,0 +1,173 @@
++/* BEACH ENTRY GATE — responsive artwork, one-shot entrance, and dive transition */
++html.entry-locked, html.entry-locked body { overflow: hidden !important; overscroll-behavior: none; }
++html.entry-locked { scroll-behavior: auto !important; }
++#entry-gate {
++    --entry-height: 100vh;
++    --entry-height: 100dvh;
++    --horizon: calc(var(--entry-height) * .833);
++    --reserve: calc(var(--entry-height) * .063);
++    --foam-height: clamp(95px, 23vh, 250px);
++    z-index: 100000;
++    height: var(--entry-height);
++    background: #fff;
++    isolation: isolate;
++    touch-action: none;
++}
++#entry-gate[hidden] { display: none !important; }
++#entry-gate img { max-width: none; }
++.entry-locked #ocean-sound-toggle { z-index: 100001; }
++.entry-scene {
++    top: 0; left: 0; height: calc(var(--entry-height) + var(--reserve));
++    background: #b6eef7;
++    transform: translateY(0);
++}
++.entry-sky { top: 0; height: var(--entry-height); background: linear-gradient(#60cdeb,#c6f1f8); }
++.entry-sky-image { object-fit: cover; object-position: center bottom; }
++.entry-sun {
++    right: -12%; top: -22%; width: min(62vw, 820px); aspect-ratio: 1;
++    background: radial-gradient(circle, rgba(255,255,245,.82), rgba(255,249,216,.26) 30%, transparent 68%);
++    mix-blend-mode: screen; animation: entry-sun 8s ease-in-out infinite;
++}
++.entry-cloud { z-index: 2; }
++.entry-cloud-1 { left: 5.8%; top: 18%; width: 24%; }
++.entry-cloud-2 { left: 30%; top: 12%; width: 34%; }
++.entry-cloud-3 { right: 11%; top: 9%; width: 20%; }
++.entry-cloud-1 img { animation: entry-cloud-one 45s ease-in-out infinite; }
++.entry-cloud-2 img { animation: entry-cloud-two 60s ease-in-out infinite; }
++.entry-cloud-3 img { animation: entry-cloud-three 50s ease-in-out infinite; }
++.entry-bird, .entry-birds { z-index: 3; }
++.entry-bird { top: 40%; left: 8%; width: 2.4%; animation: entry-fly-right 18s linear infinite; animation-delay: -2.3s; }
++.entry-bird img { animation: entry-bird-bob 4s ease-in-out infinite; }
++.entry-birds { top: 14%; right: 15%; width: 12%; animation: entry-fly-left 24s linear infinite; animation-delay: -4s; }
++.entry-landscape { inset: 0; overflow: hidden; z-index: 4; pointer-events: none; }
++.entry-sea {
++    top: var(--horizon); bottom: 0; left: 0;
++    background: #349bd4;
++}
++/* Ocean bob can be switched off by changing animation to none.
++   A fixed clipping container preserves the position of the horizon. */
++.entry-sea-motion {
++    inset: -9px 0; animation: entry-sea-bob 5s ease-in-out infinite;
++}
++.entry-sea-image {
++    width: 100%; height: 100%; object-fit: cover; object-position: center;
++}
++.entry-shimmer {
++    inset: 0; opacity: .16;
++    background: linear-gradient(108deg,transparent 24%,rgba(211,255,255,.45) 47%,transparent 68%);
++    background-size: 220% 100%; animation: entry-shimmer 9s ease-in-out infinite;
++    mix-blend-mode: screen;
++}
++.entry-island-center { width: 29%; left: 27%; top: calc(var(--horizon) - var(--entry-height) * .123); }
++.entry-island-left { width: 43%; left: -23%; top: calc(var(--horizon) - var(--entry-height) * .033); }
++.entry-lifebuoy { width: 14%; right: 3%; top: 45%; z-index: 2; animation: entry-lifebuoy 4s ease-in-out infinite; }
++.entry-island-right { width: 42%; right: -18%; top: calc(var(--horizon) - var(--entry-height) * .085); }
++.entry-palm { z-index: 0; height: auto; transform-origin: 78% 94%; }
++.entry-palm-1 { width: 38%; left: -14%; bottom: 43%; animation: entry-palm-one 6s ease-in-out infinite; }
++.entry-palm-2 { width: 33%; left: 18%; bottom: 51%; transform-origin: 20% 96%; animation: entry-palm-two 7.5s ease-in-out infinite; }
++.entry-island-right > img.relative { z-index: 1; }
++.entry-content { z-index: 10; }
++.entry-heading { top: 32%; transform: translateY(-50%); }
++#entry-title {
++    font-size: clamp(36px, 5.6vw, 104px); line-height: .98; font-weight: 400;
++    max-width: 90%; text-shadow: 0 4px 16px #247caa55,0 2px 4px #176e9b55;
++    animation: entry-title-float 5s ease-in-out infinite;
++}
++.entry-actions { top: 55%; transform: translateY(-50%); }
++.entry-button {
++    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
++    padding: 13px 25px; min-height: 48px; border-radius: 9999px;
++    font-size: clamp(13px, 1.2vw, 18px); font-weight: 600;
++    color: #145f85; background: rgba(255,255,255,.95);
++    border: 1px solid #fff; box-shadow: 0 5px 24px #1e80aa38;
++    transition: transform .22s ease, box-shadow .22s ease, opacity .25s ease;
++}
++.entry-button:hover { transform: translateY(-3px); box-shadow: 0 7px 28px #1e80aa55; }
++.entry-button:focus-visible { outline: 3px solid #096193; outline-offset: 4px; }
++.entry-button:disabled { cursor: default; }
++.entry-button-arrow { display: none; }
++[data-stage="ready"] .entry-button-arrow { display: block; }
++[data-stage="ready"] .entry-button:hover .entry-button-arrow { animation: entry-arrow .55s ease-in-out infinite; }
++[data-stage="intro"] .entry-button, [data-stage="loading"] .entry-button, [data-stage="diving"] .entry-button { opacity: 0; pointer-events: none; visibility: hidden; }
++.entry-loading-dots { display: inline-block; width: 1em; text-align: left; }
++.entry-loading-dots::after { content: ""; animation: entry-dots 1.4s steps(1,end) infinite; }
++.entry-white { z-index: 30; background: #fff; animation: entry-white-out 1.2s ease forwards; }
++#entry-gate[data-stage="intro"] .entry-sky { animation: entry-sky-in 1.5s cubic-bezier(.2,.65,.3,1) both; }
++#entry-gate[data-stage="intro"] .entry-landscape { animation: entry-landscape-in 1.6s cubic-bezier(.2,.65,.3,1) both; }
++#entry-gate[data-stage="intro"] .entry-heading { animation: entry-heading-in 1s .55s ease both; }
++.entry-foam {
++    top: calc(100% - 20px); left: 0; height: var(--foam-height);
++    object-fit: fill; z-index: 5; opacity: 0;
++}
++#entry-gate[data-stage="diving"] { background: transparent; }
++[data-stage="diving"] .entry-content { opacity: 0; transition: opacity .24s ease; pointer-events: none; }
++[data-stage="diving"] .entry-scene {
++    transform: translateY(calc(-100% - var(--foam-height) - 24px));
++    transition: transform 1.55s cubic-bezier(.62,.02,.28,1);
++}
++[data-stage="diving"] .entry-foam { opacity: 1; }
++.entry-bubbles { z-index: 20; overflow: hidden; opacity: 0; }
++[data-stage="diving"] .entry-bubbles { opacity: 1; transition: opacity .2s .7s; }
++.entry-bubble {
++    position: absolute; bottom: -18%; left: var(--x); width: var(--size); aspect-ratio: 1;
++    border-radius: 50%; border: 1px solid #b7efff99;
++    background: radial-gradient(circle at 30% 25%, #fff9 0 5%, transparent 15%, #79e4ff13 65%, #9eefff60);
++    box-shadow: inset 0 0 5px #c8f5ff66;
++    animation: entry-bubble-rise var(--duration) var(--delay) ease-out both;
++}
++.entry-locked .hero-entry-reveal { opacity: 0; transform: translateY(30px); }
++.entry-locked.entry-hero-ready .hero-entry-reveal, .entry-hero-ready .hero-entry-reveal {
++    opacity: 1; transform: translateY(0); transition: opacity .85s ease, transform .85s cubic-bezier(.16,1,.3,1);
++}
++@keyframes entry-white-out { to { opacity: 0; } }
++@keyframes entry-sky-in { from { transform: translateY(20px); opacity: .35; } to { transform: translateY(0); opacity: 1; } }
++@keyframes entry-landscape-in { from { transform: translateY(100px); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
++@keyframes entry-heading-in { from { opacity: 0; transform: translateY(calc(-50% + 20px)); } to { opacity: 1; transform: translateY(-50%); } }
++@keyframes entry-sun { 0%,100% { opacity: .65; } 50% { opacity: 1; } }
++@keyframes entry-title-float { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
++@keyframes entry-cloud-one { 0%,100% { transform: translateX(-18px); } 50% { transform: translateX(28px); } }
++@keyframes entry-cloud-two { 0%,100% { transform: translateX(24px); } 50% { transform: translateX(-32px); } }
++@keyframes entry-cloud-three { 0%,100% { transform: translateX(-12px); } 50% { transform: translateX(26px); } }
++@keyframes entry-fly-right { from { transform: translateX(calc(-8vw - 110%)); } to { transform: translateX(100vw); } }
++@keyframes entry-fly-left { from { transform: translateX(calc(15vw + 110%)); } to { transform: translateX(-100vw); } }
++@keyframes entry-bird-bob { 0%,100% { transform: translateY(-6px); } 50% { transform: translateY(6px); } }
++@keyframes entry-sea-bob { 0%,100% { transform: translateY(-5px); } 50% { transform: translateY(5px); } }
++@keyframes entry-shimmer { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
++@keyframes entry-palm-one { 0%,100% { transform: rotate(-1.8deg); } 50% { transform: rotate(2deg); } }
++@keyframes entry-palm-two { 0%,100% { transform: rotate(1.6deg); } 50% { transform: rotate(-2.2deg); } }
++@keyframes entry-lifebuoy { 0%,100% { transform: translate(-2px,-4px) rotate(-4deg); } 50% { transform: translate(3px,4px) rotate(4deg); } }
++@keyframes entry-dots { 0% { content:""; } 25% { content:"."; } 50% { content:".."; } 75% { content:"..."; } }
++@keyframes entry-arrow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
++@keyframes entry-bubble-rise { from { transform: translate(0,0) scale(.65); opacity: 0; } 20% { opacity: .9; } to { transform: translate(var(--drift),-125vh) scale(1.1); opacity: 0; } }
++@media (min-width: 640px) and (max-aspect-ratio: 5/4) {
++    .entry-island-left { width: 57%; left: -30%; }
++    .entry-island-right { width: 52%; right: -21%; }
++    .entry-island-center { width: 36%; left: 24%; top: calc(var(--horizon) - 10vh); }
++}
++@media (max-width: 639px) {
++    #entry-gate { --horizon: calc(var(--entry-height) * .828); --reserve: calc(var(--entry-height) * .055); }
++    .entry-sky { height: calc(var(--entry-height) * 1.02); }
++    .entry-sky-image { object-position: center calc(50% - 4vh); }
++    .entry-sun { width: 95vw; top: -12%; right: -34%; }
++    .entry-cloud-1 { width: 43%; left: 4%; top: 28%; }
++    .entry-cloud-2 { width: 43%; left: 29%; top: 16%; }
++    .entry-cloud-3 { width: 33%; right: 1%; top: 33%; }
++    .entry-bird { width: 4.7%; top: 54%; left: 11%; }
++    .entry-birds { width: 22%; top: 43%; right: 11%; }
++    .entry-island-center { width: 48%; left: 23%; top: calc(var(--horizon) - 5vh); }
++    .entry-island-left { width: 72%; left: -40%; top: calc(var(--horizon) + 4.5vh); }
++    .entry-island-right { width: 69%; right: -36%; top: calc(var(--horizon) + 3vh); }
++    .entry-palm-1 { width: 47%; left: -13%; bottom: 43%; }
++    .entry-palm-2 { width: 40%; left: 20%; bottom: 55%; }
++    .entry-lifebuoy { width: 14%; right: 3%; top: 45%; }
++    .entry-heading { top: 45%; }
++    #entry-title { font-size: clamp(36px, 10vw, 61px); max-width: 100%; }
++    .entry-actions { top: 62%; }
++    .entry-button { min-height: 44px; padding: 11px 20px; }
++    .entry-foam { height: clamp(100px, 20vh, 180px); }
++}
++@media (prefers-reduced-motion: reduce) {
++    #entry-gate *, #entry-gate *::after { animation: none !important; transition: none !important; }
++    .entry-white { display: none; }
++    .entry-locked .hero-entry-reveal, .hero-entry-reveal { transform: none; transition: none !important; }
++}
+diff --git a/index.html b/index.html
+index dea5b8a..3740cd9 100644
+--- a/index.html
++++ b/index.html
+@@ -1,5 +1,5 @@
+ <!DOCTYPE html>
+-<html lang="en">
++<html lang="en" class="entry-locked">
+ <head>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@@ -16,51 +16,64 @@
+ 
+     <link rel="preload" as="image" href="assets/images/bg/bg-hero.webp" type="image/webp" fetchpriority="high">
+ 
++    <link rel="preload" as="image" href="assets/images/preloader/sky.webp" media="(min-width: 640px)" fetchpriority="high">
++    <link rel="preload" as="image" href="assets/images/preloader/sky-mobile.webp" media="(max-width: 639px)" fetchpriority="high">
+     <!-- CSS -->
+     <link rel="stylesheet" href="assets/src/output.css?v=20261103">
+     <link rel="stylesheet" href="assets/src/responsive.css?v=20261103">
++    <link rel="stylesheet" href="assets/src/preloader.css?v=20261229">
+ </head>
+ <body>
+-    <!-- START PRELOADER -->
+-    <!-- <div id="loader-wrapper" class="fixed top-0 bottom-0 w-full h-full px-6 flex items-center justify-center bg-linear-to-b/oklch from-[#090030] to-[#151A5A] z-9999 transition-opacity visible duration-500">
+-        <div class="stars-container-preloader"></div>
+-        <div class="absolute top-25 md:top-8 right-0 z-2 max-w-[90px] sm:max-w-[100px] md:max-w-[150px] lg:max-w-[207px] transition-all duration-500">
+-            <img src="assets/images/icons/planet.svg" alt="Planet" class="planet w-full h-full" />
+-        </div>
+-        <div class="absolute bottom-25 md:bottom-8 left-0 max-w-[90px] sm:max-w-[100px] md:max-w-[150px] lg:max-w-[207px] z-2 rotate-180 transition-all duration-500">
+-            <img src="assets/images/icons/planet.svg" alt="Planet" class="planet w-full h-full" />
+-        </div>
+-        <div class="absolute translate-x-1/2 top-10">
+-            <div class="">
+-                <div class="rocket rotate-90">
+-                    <div class="window"></div>
+-                    <div class="fire"></div>
+-                    <div class="gas"></div>
+-                    <div class="gas"></div>
+-                    <div class="gas"></div>
+-                    <div class="gas"></div>
+-                    <div class="gas"></div>
+-                    <div class="gas"></div>
+-                    <div class="gas"></div>
++    <!-- START BEACH ENTRY GATE -->
++    <div id="entry-gate" class="fixed inset-0 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="entry-title" data-stage="intro">
++        <div class="entry-scene absolute w-full" aria-hidden="true">
++            <div class="entry-sky absolute w-full">
++                <picture class="block h-full w-full">
++                    <source media="(min-width: 640px)" srcset="assets/images/preloader/sky.webp">
++                    <img src="assets/images/preloader/sky-mobile.webp" alt="" class="entry-sky-image w-full h-full" fetchpriority="high">
++                </picture>
++                <div class="entry-sun absolute pointer-events-none"></div>
++            </div>
++            <div class="entry-cloud entry-cloud-1 absolute"><img src="assets/images/preloader/cloud-1.webp" alt="" class="w-full h-auto"></div>
++            <div class="entry-cloud entry-cloud-2 absolute"><img src="assets/images/preloader/cloud-2.webp" alt="" class="w-full h-auto"></div>
++            <div class="entry-cloud entry-cloud-3 absolute"><img src="assets/images/preloader/cloud-3.webp" alt="" class="w-full h-auto"></div>
++            <div class="entry-bird absolute"><img src="assets/images/preloader/bird.gif" alt="" class="w-full h-auto"></div>
++            <div class="entry-birds absolute"><img src="assets/images/preloader/birds.gif" alt="" class="w-full h-auto"></div>
++            <div class="entry-landscape absolute w-full">
++                <!-- Fixed horizon; only the oversized texture moves inside this clipping container. -->
++                <div class="entry-sea absolute w-full overflow-hidden">
++                    <div class="entry-sea-motion absolute"><img src="assets/images/preloader/sea.gif" alt="" class="entry-sea-image"></div>
++                    <div class="entry-shimmer absolute pointer-events-none"></div>
++                </div>
++                <img src="assets/images/preloader/sand-center.webp" alt="" class="entry-island-center absolute">
++                <div class="entry-island-left absolute">
++                    <img src="assets/images/preloader/sand-left.webp" alt="" class="w-full h-auto">
++                    <img src="assets/images/preloader/lifebuoy-left.webp" alt="" class="entry-lifebuoy absolute">
++                </div>
++                <div class="entry-island-right absolute">
++                    <img src="assets/images/preloader/palm-1.webp" alt="" class="entry-palm entry-palm-1 absolute">
++                    <img src="assets/images/preloader/palm-2.webp" alt="" class="entry-palm entry-palm-2 absolute">
++                    <img src="assets/images/preloader/sand-right.webp" alt="" class="relative w-full h-auto">
+                 </div>
+             </div>
++            <img src="assets/images/preloader/water-foam.webp" alt="" class="entry-foam absolute w-full pointer-events-none">
+         </div>
+-        
+-        <div class="astro astro-biasa mx-auto max-w-[182px] sm:max-w-[202px] md:max-w-[232px] w-full transition-all duration-500">
+-            <img src="assets/images/maskot/astro-biasa.png" alt="astro-biasa" class="glow-blue w-full h-full">
+-        </div>
+-        <div class="astro astro-melet mx-auto max-w-[182px] sm:max-w-[202px] md:max-w-[232px] w-full transition-all duration-500">
+-            <img src="assets/images/maskot/astro-melet.png" alt="astro-melet" class="glow-blue w-full h-full -rotate-15">
+-        </div>
+-        <div class="flex flex-col translate-y-29 sm:translate-y-32 md:translate-y-35 lg:translate-y-38 justify-center items-center z-10">
+-            <div class="text-white font-orbitron text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide mt-0 flex items-center justify-center">
+-                <span class="relative inline-block text-center">
+-                Loading<span class="dots"></span>
+-                </span>
++        <div class="entry-content absolute inset-0 text-center">
++            <div class="entry-heading absolute w-full px-6">
++                <h1 id="entry-title" class="font-chunkfive text-white mx-auto" aria-live="polite">Beyond the Horizon</h1>
++            </div>
++            <div class="entry-actions absolute w-full flex justify-center px-6">
++                <button id="entry-action" type="button" class="entry-button font-poppins cursor-pointer" data-sfx="none" disabled>
++                    <span id="entry-button-label">Begin the Journey</span>
++                    <svg class="entry-button-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M13 1L7 7L1 1M13 7L7 13L1 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
++                </button>
+             </div>
+         </div>
+-    </div> -->
+-    <!-- END PRELOADER -->
++        <div class="entry-bubbles absolute inset-0 pointer-events-none" aria-hidden="true"></div>
++        <div class="entry-white absolute inset-0 pointer-events-none" aria-hidden="true"></div>
++    </div>
++    <noscript><style>#entry-gate{display:none!important}html.entry-locked,html.entry-locked body{overflow:auto!important}.entry-locked .hero-entry-reveal{opacity:1!important;transform:none!important}</style></noscript>
++    <!-- END BEACH ENTRY GATE -->
+     
+     <!-- START NAVBAR -->
+     <header id="navbar" class="w-full absolute navbar-absolute top-0 left-0 px-6 py-4 text-white transition-all duration-500 sm:px-12 md:px-15 lg:px-18 md:py-5 font-jakarta">
+@@ -188,7 +201,7 @@
+                 class="w-full h-auto animate-hero-float-slow motion-reduce:animate-none">
+         </div>
+ 
+-        <div class="relative z-10 w-full">
++        <div class="hero-entry-reveal relative z-10 w-full">
+             <div class="animate-hero-float motion-reduce:animate-none">
+                 <h1 class="text-center text-white text-lg sm:text-xl lg:text-3xl font-sahitya font-light mb-3">DIES NATALIS HIMTIKA IX</h1>
+                 <h2 class="text-center text-white font-chunkfive text-[38px] sm:text-[50px] leading-none lg:text-7xl text-glow tracking-wide">Dive Deeper, <span class="block">Grow Stronger</span></h2>
+@@ -1228,7 +1241,8 @@
+     <!-- OCEAN AUDIO CONTROL -->
+ 
+     <!-- JawaScript -->
+-    <script src="assets/js/script.js"></script>
+-    <script src="assets/js/ocean-audio.js"></script>
++    <script src="assets/js/script.js?v=20261229"></script>
++    <script src="assets/js/ocean-audio.js?v=20261229"></script>
++    <script src="assets/js/entry-gate.js?v=20261229"></script>
+ </body>
+ </html>
+\ No newline at end of file

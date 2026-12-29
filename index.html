@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="entry-locked">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,51 +16,72 @@
 
     <link rel="preload" as="image" href="assets/images/bg/bg-hero.webp" type="image/webp" fetchpriority="high">
 
+    <link rel="preload" as="image" href="assets/images/preloader/sky.webp" media="(min-width: 640px)" fetchpriority="high">
+    <link rel="preload" as="image" href="assets/images/preloader/sky-mobile.webp" media="(max-width: 639px)" fetchpriority="high">
     <!-- CSS -->
     <link rel="stylesheet" href="assets/src/output.css?v=20261103">
     <link rel="stylesheet" href="assets/src/responsive.css?v=20261103">
+    <link rel="stylesheet" href="assets/src/preloader.css?v=20261229">
 </head>
 <body>
-    <!-- START PRELOADER -->
-    <!-- <div id="loader-wrapper" class="fixed top-0 bottom-0 w-full h-full px-6 flex items-center justify-center bg-linear-to-b/oklch from-[#090030] to-[#151A5A] z-9999 transition-opacity visible duration-500">
-        <div class="stars-container-preloader"></div>
-        <div class="absolute top-25 md:top-8 right-0 z-2 max-w-[90px] sm:max-w-[100px] md:max-w-[150px] lg:max-w-[207px] transition-all duration-500">
-            <img src="assets/images/icons/planet.svg" alt="Planet" class="planet w-full h-full" />
-        </div>
-        <div class="absolute bottom-25 md:bottom-8 left-0 max-w-[90px] sm:max-w-[100px] md:max-w-[150px] lg:max-w-[207px] z-2 rotate-180 transition-all duration-500">
-            <img src="assets/images/icons/planet.svg" alt="Planet" class="planet w-full h-full" />
-        </div>
-        <div class="absolute translate-x-1/2 top-10">
-            <div class="">
-                <div class="rocket rotate-90">
-                    <div class="window"></div>
-                    <div class="fire"></div>
-                    <div class="gas"></div>
-                    <div class="gas"></div>
-                    <div class="gas"></div>
-                    <div class="gas"></div>
-                    <div class="gas"></div>
-                    <div class="gas"></div>
-                    <div class="gas"></div>
+    <!-- START BEACH ENTRY GATE -->
+    <div id="entry-gate" class="fixed inset-0 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="entry-title" data-stage="intro">
+        <div class="entry-scene absolute w-full" aria-hidden="true">
+            <div class="entry-sky absolute w-full">
+                <picture class="block h-full w-full">
+                    <source media="(min-width: 640px)" srcset="assets/images/preloader/sky.webp">
+                    <img src="assets/images/preloader/sky-mobile.webp" alt="" class="entry-sky-image w-full h-full" fetchpriority="high">
+                </picture>
+                <div class="entry-sun absolute pointer-events-none"></div>
+            </div>
+            <div class="entry-cloud entry-cloud-1 absolute"><img src="assets/images/preloader/cloud-1.webp" alt="" class="w-full h-auto"></div>
+            <div class="entry-cloud entry-cloud-2 absolute"><img src="assets/images/preloader/cloud-2.webp" alt="" class="w-full h-auto"></div>
+            <div class="entry-cloud entry-cloud-3 absolute"><img src="assets/images/preloader/cloud-3.webp" alt="" class="w-full h-auto"></div>
+            <div class="entry-bird absolute"><img src="assets/images/preloader/bird.gif" alt="" class="w-full h-auto"></div>
+            <div class="entry-birds absolute"><img src="assets/images/preloader/birds.gif" alt="" class="w-full h-auto"></div>
+            <div class="entry-landscape absolute w-full">
+                <!-- Fixed horizon; only the oversized texture moves inside this clipping container. -->
+                <div class="entry-sea absolute w-full overflow-hidden">
+                    <div class="entry-sea-motion absolute"><img src="assets/images/preloader/sea.gif" alt="" class="entry-sea-image"></div>
+                </div>
+                <!-- Motorboat -->
+                <div class="entry-motorboat absolute pointer-events-none">
+                    <img src="assets/images/preloader/motorboat.webp" alt="" aria-hidden="true" class="w-full h-auto">
+                </div>
+                <img src="assets/images/preloader/sand-center.webp" alt="" class="entry-island-center absolute">
+                <div class="entry-island-left absolute">
+                    <img src="assets/images/preloader/sand-left.webp" alt="" class="w-full h-auto">
+                    <img src="assets/images/preloader/kids-playing.gif" alt="" aria-hidden="true" class="entry-kids-playing absolute h-auto pointer-events-none">
+                    <img src="assets/images/preloader/lifebuoy-left.webp" alt="" class="entry-lifebuoy absolute">
+                </div>
+                <div class="entry-island-right absolute">
+                    <img src="assets/images/preloader/palm-1.webp" alt="" class="entry-palm entry-palm-1 absolute">
+                    <img src="assets/images/preloader/palm-2.webp" alt="" class="entry-palm entry-palm-2 absolute">
+                    <img src="assets/images/preloader/sand-right.webp" alt="" class="relative w-full h-auto">
+                </div>
+                <!-- Swimming Kid -->
+                <div class="entry-swim-kid absolute pointer-events-none">
+                    <img src="assets/images/preloader/swim-ring-kid.webp" alt="" aria-hidden="true" class="w-full h-auto">
                 </div>
             </div>
+            <img src="assets/images/preloader/water-foam.webp" alt="" class="entry-foam absolute w-full pointer-events-none">
         </div>
-        
-        <div class="astro astro-biasa mx-auto max-w-[182px] sm:max-w-[202px] md:max-w-[232px] w-full transition-all duration-500">
-            <img src="assets/images/maskot/astro-biasa.png" alt="astro-biasa" class="glow-blue w-full h-full">
-        </div>
-        <div class="astro astro-melet mx-auto max-w-[182px] sm:max-w-[202px] md:max-w-[232px] w-full transition-all duration-500">
-            <img src="assets/images/maskot/astro-melet.png" alt="astro-melet" class="glow-blue w-full h-full -rotate-15">
-        </div>
-        <div class="flex flex-col translate-y-29 sm:translate-y-32 md:translate-y-35 lg:translate-y-38 justify-center items-center z-10">
-            <div class="text-white font-orbitron text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide mt-0 flex items-center justify-center">
-                <span class="relative inline-block text-center">
-                Loading<span class="dots"></span>
-                </span>
+        <div class="entry-content absolute inset-0 text-center">
+            <div class="entry-heading absolute w-full px-6">
+                <h1 id="entry-title" class="font-chunkfive text-white mx-auto" aria-live="polite">Beyond the Horizon</h1>
+            </div>
+            <div class="entry-actions absolute w-full flex justify-center px-6">
+                <button id="entry-action" type="button" class="entry-button font-poppins cursor-pointer" data-sfx="none" disabled>
+                    <span id="entry-button-label">Begin the Journey</span>
+                    <svg class="entry-button-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M13 1L7 7L1 1M13 7L7 13L1 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
             </div>
         </div>
-    </div> -->
-    <!-- END PRELOADER -->
+        <div class="entry-bubbles absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+        <div class="entry-white absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+    </div>
+    <noscript><style>#entry-gate{display:none!important}html.entry-locked,html.entry-locked body{overflow:auto!important}.entry-locked .hero-entry-reveal{opacity:1!important;transform:none!important}</style></noscript>
+    <!-- END BEACH ENTRY GATE -->
     
     <!-- START NAVBAR -->
     <header id="navbar" class="w-full absolute navbar-absolute top-0 left-0 px-6 py-4 text-white transition-all duration-500 sm:px-12 md:px-15 lg:px-18 md:py-5 font-jakarta">
@@ -188,7 +209,7 @@
                 class="w-full h-auto animate-hero-float-slow motion-reduce:animate-none">
         </div>
 
-        <div class="relative z-10 w-full">
+        <div class="hero-entry-reveal relative z-10 w-full">
             <div class="animate-hero-float motion-reduce:animate-none">
                 <h1 class="text-center text-white text-lg sm:text-xl lg:text-3xl font-sahitya font-light mb-3">DIES NATALIS HIMTIKA IX</h1>
                 <h2 class="text-center text-white font-chunkfive text-[38px] sm:text-[50px] leading-none lg:text-7xl text-glow tracking-wide">Dive Deeper, <span class="block">Grow Stronger</span></h2>
@@ -1228,7 +1249,8 @@
     <!-- OCEAN AUDIO CONTROL -->
 
     <!-- JawaScript -->
-    <script src="assets/js/script.js"></script>
-    <script src="assets/js/ocean-audio.js"></script>
+    <script src="assets/js/script.js?v=20261229"></script>
+    <script src="assets/js/ocean-audio.js?v=20261229"></script>
+    <script src="assets/js/entry-gate.js?v=20261229"></script>
 </body>
 </html>
