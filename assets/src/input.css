@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Sahitya:wght@400;700&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=Chewy&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Sahitya:wght@400;700&family=Slackey&display=swap');
 @import "tailwindcss";
 
 @font-face {
@@ -20,11 +20,12 @@
   --color-blueDropShadow: #007ae5;
   --color-cyanBlue: rgba(0, 219, 226);
   --font-jakarta: "Plus Jakarta Sans", serif;
-  --font-orbitron: "Orbitron", sans-serif;
   --font-sahitya: "Sahitya", serif;
   --font-chunkfive: "ChunkFive", serif;
   --font-poppins: "Poppins", sans-serif;
   --font-playfair: "Playfair Display", serif;
+  --font-chewy: "Chewy", sans-serif;
+  --font-slackey: "Slackey", sans-serif;
 
   --animate-hero-float: hero-float 5s ease-in-out infinite;
   --animate-hero-float-slow: hero-float 6.5s ease-in-out infinite;
