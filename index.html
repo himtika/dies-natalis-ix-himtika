@@ -19,9 +19,9 @@
     <link rel="preload" as="image" href="assets/images/preloader/sky.webp" media="(min-width: 640px)" fetchpriority="high">
     <link rel="preload" as="image" href="assets/images/preloader/sky-mobile.webp" media="(max-width: 639px)" fetchpriority="high">
     <!-- CSS -->
-    <link rel="stylesheet" href="assets/src/output.css?v=20261103">
     <link rel="stylesheet" href="assets/src/responsive.css?v=20261103">
-    <link rel="stylesheet" href="assets/src/preloader.css?v=20261229">
+    <link rel="stylesheet" href="assets/src/output.css?v=20261229-2">
+    <link rel="stylesheet" href="assets/src/preloader.css?v=20261229-2">
 </head>
 <body>
     <!-- START BEACH ENTRY GATE -->
@@ -67,13 +67,57 @@
             <img src="assets/images/preloader/water-foam.webp" alt="" class="entry-foam absolute w-full pointer-events-none">
         </div>
         <div class="entry-content absolute inset-0 text-center">
+            <!-- Heading & Description -->
             <div class="entry-heading absolute w-full px-6">
-                <h1 id="entry-title" class="font-chunkfive text-white mx-auto" aria-live="polite">Beyond the Horizon</h1>
+                <div class="entry-heading-float">
+                    <h1 id="entry-title" class="font-slackey text-white mx-auto" aria-live="polite">Beyond the Horizon</h1>
+                    <p id="entry-description" class="entry-description font-chewy mx-auto">Every great journey begins at the surface.</p>
+                </div>
             </div>
+            <!-- Water Distortion SVG Filter -->
+            <svg
+                width="0"
+                height="0"
+                class="absolute pointer-events-none"
+                aria-hidden="true"
+                focusable="false"
+            >
+                <defs>
+                    <filter
+                        id="entry-water-distortion"
+                        x="-20%" y="-35%" width="140%" height="170%" color-interpolation-filters="sRGB">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.015 0.025" numOctaves="2" seed="2" result="waterNoise">
+                            <animate
+                                attributeName="baseFrequency"
+                                values="0.015 0.025; 0.022 0.035; 0.015 0.025"
+                                dur="7s"
+                                repeatCount="indefinite"
+                            />
+                        </feTurbulence>
+                        <feDisplacementMap
+                            in="SourceGraphic"
+                            in2="waterNoise"
+                            scale="10"
+                            xChannelSelector="R"
+                            yChannelSelector="G"
+                        />
+                    </filter>
+                </defs>
+            </svg>
+            <!-- Entry Button -->
             <div class="entry-actions absolute w-full flex justify-center px-6">
-                <button id="entry-action" type="button" class="entry-button font-poppins cursor-pointer" data-sfx="none" disabled>
+                <button id="entry-action" type="button" class="entry-button font-chewy cursor-pointer" data-sfx="none" disabled>
+                    <span class="entry-button-water" aria-hidden="true"></span>
                     <span id="entry-button-label">Begin the Journey</span>
-                    <svg class="entry-button-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M13 1L7 7L1 1M13 7L7 13L1 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="entry-button-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                        <path
+                            d="M13 1L7 7L1 1M13 7L7 13L1 7"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
                 </button>
             </div>
         </div>
@@ -1249,7 +1293,7 @@
     <!-- OCEAN AUDIO CONTROL -->
 
     <!-- JawaScript -->
-    <script src="assets/js/script.js?v=20261229"></script>
+    <script src="assets/js/entry-gate.js?v=20261229-2"></script>
     <script src="assets/js/ocean-audio.js?v=20261229"></script>
     <script src="assets/js/entry-gate.js?v=20261229"></script>
 </body>

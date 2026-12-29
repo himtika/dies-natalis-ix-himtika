@@ -5,6 +5,7 @@
     const root = document.documentElement;
     if (!gate) { root.classList.remove("entry-locked"); return; }
     const title = document.getElementById("entry-title");
+    const description = document.getElementById("entry-description");
     const button = document.getElementById("entry-action");
     const label = document.getElementById("entry-button-label");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -35,7 +36,13 @@
         Promise.allSettled([
             ...Array.from(gate.querySelectorAll("img"), imageReady),
             imageReady(hero),
-            document.fonts ? document.fonts.load('1em "ChunkFive"') : Promise.resolve()
+            document.fonts
+                ? Promise.allSettled([
+                    document.fonts.load('1em "ChunkFive"'),
+                    document.fonts.load('1em "Slackey"'),
+                    document.fonts.load('1em "Chewy"')
+                ])
+                : Promise.resolve()
         ]),
         delay(6500)
     ]);
@@ -87,15 +94,19 @@
             setStage("loading");
             button.disabled = true;
             title.innerHTML = 'Loading<span class="entry-loading-dots" aria-hidden="true"></span>';
-            title.setAttribute("aria-label","Loading");
+            title.setAttribute("aria-label", "Loading");
+            description.textContent = "Getting ready for the deep.";
             await Promise.all([critical, delay(reduced ? 0 : 850)]);
             if (stage !== "loading") return;
             title.removeAttribute("aria-label");
             setTitle("The Ocean Awaits");
+
+            // Hide description in phase 3
+            description.hidden = true;
             label.textContent = "Enter the Sea";
             setStage("ready");
             button.disabled = false;
-            button.focus({ preventScroll:true });
+            button.focus({ preventScroll: true });
         } else if (stage === "ready") {
             // Second user gesture primes underwater playback before the timed reveal.
             audio()?.startDive();
