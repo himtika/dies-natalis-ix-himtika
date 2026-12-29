@@ -1,3 +1,19 @@
+/* ==========================================
+    PRELOADER — BEACH REVEAL
+========================================== */
+.entry-sky { overflow: hidden; }
+/* Zoomed Sky — Phase 1 & Phase 2 */
+.entry-sky-image { transform: scale(1.3); transform-origin: 50% 30%; transition: transform 1.7s cubic-bezier(.22, 1, .36, 1); }
+#entry-gate[data-stage="intro"] ~ #ocean-sound-toggle,
+#entry-gate[data-stage="waiting"] ~ #ocean-sound-toggle,
+#entry-gate[data-stage="loading"] ~ #ocean-sound-toggle {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+/* Normal Sky — Phase 3 & Dive */
+#entry-gate:is([data-stage="revealing"],[data-stage="ready"],[data-stage="diving"]) .entry-sky-image { transform: scale(1); }
+
 /* BEACH ENTRY GATE — responsive artwork, one-shot entrance, and dive transition */
 html.entry-locked, html.entry-locked body { overflow: hidden !important; overscroll-behavior: none; }
 html.entry-locked { scroll-behavior: auto !important; }
@@ -25,6 +41,17 @@ html.entry-locked { scroll-behavior: auto !important; }
 }
 .entry-sky { top: 0; height: var(--entry-height); background: linear-gradient(#60cdeb,#c6f1f8); }
 .entry-sky-image { object-fit: cover; object-position: center bottom; }
+/* Sun & Clouds Reveal */
+.entry-sun, .entry-cloud { opacity: 0; transition: opacity 0.9s ease 0.2s; }
+/* Birds Reveal */
+.entry-bird, .entry-birds { opacity: 0; transition: opacity 0.7s ease 0.6s; }
+/* Show Sky Decorations — Phase 3 */
+#entry-gate:is([data-stage="revealing"],[data-stage="ready"],[data-stage="diving"]) :is(.entry-sun, .entry-cloud, .entry-bird, .entry-birds) { opacity: 1; }
+#entry-gate:is(
+    [data-stage="intro"],
+    [data-stage="waiting"],
+    [data-stage="loading"]
+) :is(.entry-cloud img, .entry-bird, .entry-bird img, .entry-birds, .entry-landscape *) { animation-play-state: paused; }
 .entry-sun {
     top: 0;
     left: 0;
@@ -164,6 +191,7 @@ html.entry-locked { scroll-behavior: auto !important; }
 /* Hidden Button States */
 [data-stage="intro"] .entry-button,
 [data-stage="loading"] .entry-button,
+[data-stage="revealing"] .entry-button,
 [data-stage="diving"] .entry-button {
     opacity: 0;
     pointer-events: none;
@@ -183,7 +211,14 @@ html.entry-locked { scroll-behavior: auto !important; }
 }
 [data-stage="diving"] .entry-scene::after { opacity: 1; }
 #entry-gate[data-stage="intro"] .entry-sky { animation: entry-sky-in 1.5s cubic-bezier(.2,.65,.3,1) both; }
-#entry-gate[data-stage="intro"] .entry-landscape { animation: entry-landscape-in 1.6s cubic-bezier(.2,.65,.3,1) both; }
+/* Hidden Landscape — Phase 1 & Phase 2 */
+.entry-landscape {
+    opacity: 0;
+    transform: translateY(20vh);
+    transition: transform 1.45s cubic-bezier(.22, 1, .36, 1) 0.3s, opacity 0.7s ease 0.3s;
+}
+/* Reveal Beach — Phase 3 */
+#entry-gate:is([data-stage="revealing"],[data-stage="ready"],[data-stage="diving"]) .entry-landscape { opacity: 1; transform: translateY(0); }
 #entry-gate[data-stage="intro"] .entry-heading { animation: entry-heading-in 1s .55s ease both; }
 .entry-foam {
     position: absolute;
@@ -279,6 +314,14 @@ html.entry-locked { scroll-behavior: auto !important; }
     .entry-island-center { width: 36%; left: 24%; top: calc(var(--horizon) - 10vh); }
 }
 @media (max-width: 639px) {
+    .entry-sky-image { transform-origin: 50% 25%; }
+    #entry-gate:is(
+        [data-stage="intro"],
+        [data-stage="waiting"],
+        [data-stage="loading"]
+    ) .entry-sky-image {
+        transform: scale(1.4);
+    }
     #entry-gate { --horizon: calc(var(--entry-height) * .828); --reserve: calc(var(--entry-height) * .055); }
     .entry-sky { height: calc(var(--entry-height) * 1.02); }
     .entry-sky-image { object-position: center calc(50% - 4vh); }

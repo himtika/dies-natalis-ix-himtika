@@ -242,6 +242,12 @@
 
         if (entryPhase === "waiting") return;
         unlocked = true;
+        if (entryPhase === "priming") {
+            preloader.muted = true;
+            preloader.volume = 0;
+            safePlay(preloader);
+            return;
+        }
         if (entryPhase === "surface") {
             preloader.volume = CONFIG.preloaderVolume;
             safePlay(preloader);
@@ -579,7 +585,11 @@
         if (document.hidden) {
         stopAllAudio();
         } else if (enabled && unlocked) {
-            if (entryPhase === "surface") {
+            if (entryPhase === "priming") {
+                preloader.muted = true;
+                preloader.volume = 0;
+                safePlay(preloader);
+            } else if (entryPhase === "surface") {
                 preloader.volume = CONFIG.preloaderVolume;
                 safePlay(preloader);
             } else if (entryPhase === "diving") {
@@ -603,12 +613,52 @@
 
     function startPreloader() {
         if (entryPhase !== "waiting") return;
-        entryPhase = "surface";
+        // Prepare the audio without making it audible
+        entryPhase = "priming";
         earlier.preload = "auto";
+        preloader.muted = true;
+        preloader.volume = 0;
+
         if (!enabled) return;
         unlocked = true;
-        preloader.volume = CONFIG.preloaderVolume;
+        // Play silently using the direct user interaction
         safePlay(preloader);
+    }
+
+    function revealPreloader() {
+        if (entryPhase !== "priming") return;
+        entryPhase = "surface";
+        // Start ambience from the beginning
+        try {
+            preloader.currentTime = 0;
+        } catch (error) {}
+        preloader.volume = 0;
+        preloader.muted = false;
+
+        if (!enabled || document.hidden) return;
+        unlocked = true;
+        safePlay(preloader);
+
+        if (fadeFrame !== null) { cancelAnimationFrame(fadeFrame); }
+        const start = performance.now();
+        const fadeDuration = 400;
+
+        function fadeIn(now) {
+            if (!enabled || entryPhase !== "surface") {
+                fadeFrame = null;
+                return;
+            }
+            const progress = Math.min((now - start) / fadeDuration, 1);
+            const eased = progress * progress * (3 - 2 * progress);
+            preloader.volume = CONFIG.preloaderVolume * eased;
+
+            if (progress < 1) {
+                fadeFrame = requestAnimationFrame(fadeIn);
+            } else {
+                fadeFrame = null;
+            }
+        }
+        fadeFrame = requestAnimationFrame(fadeIn);
     }
 
     function startDive() {
@@ -650,10 +700,10 @@
         syncZone(true);
     }
 
-    // Public entry-gate integration; existing controls and zone behavior remain intact.
     window.OceanAudio = {
         start: unlockAudio,
         startPreloader,
+        revealPreloader,
         startDive,
         playDiveSplash,
         finishEntry,

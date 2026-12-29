@@ -89,26 +89,37 @@
     }
     button.addEventListener("click", async () => {
         if (stage === "waiting") {
-            // Direct user gesture: unlock only the surface ambience here.
+            // Prepare audio through the user's first interaction.
+            // The ambience remains silent.
             audio()?.startPreloader();
             setStage("loading");
             button.disabled = true;
             title.innerHTML = 'Loading<span class="entry-loading-dots" aria-hidden="true"></span>';
             title.setAttribute("aria-label", "Loading");
             description.textContent = "Getting ready for the deep.";
-            await Promise.all([critical, delay(reduced ? 0 : 850)]);
+            // Wait until the required assets are ready.
+            await Promise.all([ critical, delay(reduced ? 0 : 850) ]);
             if (stage !== "loading") return;
+            // Phase 3 — Reveal the beach
             title.removeAttribute("aria-label");
             setTitle("The Ocean Awaits");
-
-            // Hide description in phase 3
             description.hidden = true;
             label.textContent = "Enter the Sea";
+            // Start the beach reveal animation
+            setStage("revealing");
+            // Start audible surface ambience
+            audio()?.revealPreloader?.();
+            // Wait until the beach reveal animation finishes
+            await delay(reduced ? 0 : 1800);
+            if (stage !== "revealing") return;
+
+            // Enable Enter the Sea
             setStage("ready");
             button.disabled = false;
             button.focus({ preventScroll: true });
+
         } else if (stage === "ready") {
-            // Second user gesture primes underwater playback before the timed reveal.
+            // Start the underwater transition
             audio()?.startDive();
             button.disabled = true;
             setStage("diving");
